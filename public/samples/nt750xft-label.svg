@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640" viewBox="0 0 960 640" font-family="Arial, 'Malgun Gothic', sans-serif">
+  <!-- 노트북 바닥면 (그라파이트) -->
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4a4d52"/>
+      <stop offset="1" stop-color="#2c2e32"/>
+    </linearGradient>
+    <linearGradient id="glare" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".5" stop-color="#fff" stop-opacity=".18"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="640" fill="url(#body)"/>
+  <g fill="#232528">
+    <rect x="40" y="40" width="120" height="14" rx="7"/>
+    <rect x="800" y="40" width="120" height="14" rx="7"/>
+    <rect x="40" y="586" width="120" height="14" rx="7"/>
+    <rect x="800" y="586" width="120" height="14" rx="7"/>
+  </g>
+  <g stroke="#1d1f22" stroke-width="3">
+    <line x1="300" y1="80" x2="660" y2="80"/><line x1="300" y1="92" x2="660" y2="92"/><line x1="300" y1="104" x2="660" y2="104"/>
+  </g>
+
+  <!-- 라벨 스티커 -->
+  <g transform="rotate(-1.5 480 340)">
+    <rect x="150" y="150" width="660" height="380" rx="10" fill="#f3f2ee"/>
+    <g fill="#1b1b1b">
+      <text x="186" y="208" font-size="36" font-weight="700" letter-spacing="2">SAMSUNG</text>
+      <text x="560" y="206" font-size="22" font-weight="700">Galaxy Book3</text>
+      <rect x="186" y="226" width="588" height="2"/>
+      <text x="186" y="266" font-size="21">기기의 명칭(모델명): 노트북컴퓨터(NT750XFT)</text>
+      <text x="186" y="302" font-size="23" font-weight="700">MODEL CODE: NT750XFT-A51A</text>
+      <text x="186" y="338" font-size="20">정격입력: 20V ⎓ 2.25A (45W)</text>
+      <text x="186" y="372" font-size="20">제조자: 삼성전자(주)   제조국: 중국</text>
+      <text x="186" y="406" font-size="20">제조년월: 2023.05</text>
+      <text x="186" y="440" font-size="18">S/N: SAMPLE-0000-0000</text>
+      <g transform="translate(186 456)">
+        <rect x="0" width="3" height="50"/><rect x="7" width="6" height="50"/><rect x="17" width="2" height="50"/><rect x="23" width="4" height="50"/>
+        <rect x="31" width="3" height="50"/><rect x="38" width="7" height="50"/><rect x="49" width="2" height="50"/><rect x="55" width="4" height="50"/>
+        <rect x="63" width="3" height="50"/><rect x="70" width="6" height="50"/><rect x="80" width="2" height="50"/><rect x="86" width="5" height="50"/>
+        <rect x="95" width="3" height="50"/><rect x="102" width="2" height="50"/><rect x="108" width="6" height="50"/><rect x="118" width="3" height="50"/>
+        <rect x="125" width="4" height="50"/><rect x="133" width="2" height="50"/><rect x="139" width="7" height="50"/><rect x="150" width="3" height="50"/>
+        <rect x="157" width="2" height="50"/><rect x="163" width="5" height="50"/><rect x="172" width="3" height="50"/><rect x="179" width="6" height="50"/>
+        <rect x="189" width="2" height="50"/><rect x="195" width="4" height="50"/><rect x="203" width="3" height="50"/><rect x="210" width="6" height="50"/>
+      </g>
+      <text x="720" y="500" font-size="14">시연용</text>
+      <text x="720" y="518" font-size="14">샘플 라벨</text>
+    </g>
+  </g>
+  <rect width="960" height="640" fill="url(#glare)" transform="skewX(-20)"/>
+</svg>

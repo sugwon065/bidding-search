@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="220" font-family="Arial,sans-serif">
+<rect width="320" height="220" fill="#2b2f36"/>
+<rect x="28" y="30" width="264" height="160" rx="6" fill="#f4f4f0" transform="rotate(-2 160 110)"/>
+<g transform="rotate(-2 160 110)" fill="#222">
+<text x="44" y="62" font-size="18" font-weight="700">SAMSUNG</text>
+<text x="44" y="88" font-size="12">Model: NT750XFT-A51A</text>
+<text x="44" y="106" font-size="12">Galaxy Book3 · 15.6"</text>
+<text x="44" y="124" font-size="11">Rating: 19V ⎓ 3.42A</text>
+<g fill="#111"><rect x="44" y="138" width="2" height="34"/><rect x="49" y="138" width="4" height="34"/><rect x="56" y="138" width="1" height="34"/><rect x="60" y="138" width="3" height="34"/><rect x="66" y="138" width="2" height="34"/><rect x="71" y="138" width="5" height="34"/><rect x="79" y="138" width="1" height="34"/><rect x="83" y="138" width="3" height="34"/><rect x="89" y="138" width="2" height="34"/><rect x="94" y="138" width="4" height="34"/><rect x="101" y="138" width="1" height="34"/><rect x="105" y="138" width="3" height="34"/><rect x="111" y="138" width="2" height="34"/><rect x="116" y="138" width="5" height="34"/></g>
+<text x="190" y="170" font-size="10">Made in China</text>
+</g>
+</svg>
