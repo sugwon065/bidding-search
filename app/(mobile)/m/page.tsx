@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Camera, ExternalLink, FileText, Loader2, Minus, Plus, TrendingDown, TrendingUp } from "lucide-react";
 import { ReportBuilder } from "@/components/report-builder";
+import { LookupProgress, withLookupDelay } from "@/components/lookup-progress";
 import { Chip } from "@/components/ui";
 import { PhotoPanel } from "@/components/photo-panel";
 import { PriceChart } from "@/components/price-chart";
@@ -76,8 +77,12 @@ export default function MobilePage() {
     if (!model || !option) return;
     const q: PriceQuery = { modelId: model.id, optionId: option.id, condition, accessories: acc, os: traits.hasOs ? os : "genuine", ramGB, quantity };
     setLoading(true);
-    const res = await fetch("/api/price", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q) });
-    const body = await res.json();
+    const { res, body } = await withLookupDelay(
+      fetch("/api/price", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(q) }).then(async (res) => ({
+        res,
+        body: await res.json(),
+      })),
+    );
     setLoading(false);
     if (!res.ok) return toast(body.error ?? "조회에 실패했어요");
     setResult(body as PriceResult);
@@ -88,6 +93,7 @@ export default function MobilePage() {
   return (
     <>
       <Stepper step={step} />
+      {loading && <LookupProgress overlay title={model ? `${model.brand} ${model.name} ${model.modelCode}` : undefined} />}
 
       {/* ---------- 1. 사진 ---------- */}
       <section className={cn(step !== "photo" && "hidden")}>

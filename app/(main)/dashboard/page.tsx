@@ -3,10 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, ExternalLink, FileText, History, Loader2, PencilLine, Search, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowLeft, ExternalLink, FileText, History, PencilLine, Search, TrendingDown, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui";
 import { PriceChart } from "@/components/price-chart";
-import { optionSummary } from "@/data/models";
+import { findModel, optionSummary } from "@/data/models";
+import { LookupProgress, withLookupDelay } from "@/components/lookup-progress";
 import { SOURCE_KEYS, SOURCE_META, conditionLabel, type PriceResult, type SourceKey } from "@/lib/pricing";
 import { paramsToQuery, queryToParams } from "@/lib/query";
 import type { JobItem } from "@/lib/client-store";
@@ -22,9 +23,12 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!query) return;
     let alive = true;
-    fetch("/api/price", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(query) })
-      .then(async (r) => ({ ok: r.ok, body: await r.json() }))
-      .then(({ ok, body }) => alive && setState(ok ? { key, data: body as PriceResult } : { key, error: body.error ?? "조회에 실패했습니다" }));
+    withLookupDelay(
+      fetch("/api/price", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(query) }).then(async (r) => ({
+        ok: r.ok,
+        body: await r.json(),
+      })),
+    ).then(({ ok, body }) => alive && setState(ok ? { key, data: body as PriceResult } : { key, error: body.error ?? "조회에 실패했습니다" }));
     return () => {
       alive = false;
     };
@@ -39,13 +43,10 @@ export default function DashboardPage() {
         </Link>
       </Empty>
     );
-  if (state.key !== key)
-    return (
-      <Empty>
-        <Loader2 className="mx-auto mb-4 h-8 w-8 animate-spin text-[#f26f30]" />
-        시세를 불러오는 중...
-      </Empty>
-    );
+  if (state.key !== key) {
+    const m = findModel(query.modelId);
+    return <LookupProgress key={key} title={m ? `${m.brand} ${m.name} ${m.modelCode}` : undefined} />;
+  }
   if (state.error || !state.data) return <Empty>{state.error}</Empty>;
 
   return <Dashboard result={state.data} paramsKey={key} />;
