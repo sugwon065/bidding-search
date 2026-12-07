@@ -5,7 +5,7 @@ import { Check, Database, Globe, Loader2, Sparkles, Calculator } from "lucide-re
 import { cn } from "@/lib/utils";
 
 /* ---------- 시세 조회 진행 화면 (시연용: 실제 조회는 바로 끝나지만 단계별로 보여줌) ---------- */
-export const LOOKUP_MS = 4200;
+export const LOOKUP_MS = 2700;
 
 const STEPS = [
   { icon: Database, label: "사내 거래 DB 조회", detail: "최근 6개월 매각·매입 이력 확인" },
