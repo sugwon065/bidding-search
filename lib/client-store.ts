@@ -79,6 +79,8 @@ export interface Job {
   author: string;
   items: JobItem[];
   total: number;
+  /** 대시보드 다시 열기용 검색 조건 (URL 쿼리) */
+  dashboard?: string;
 }
 
 const getJobs = () => JSON.parse(localStorage.getItem(JOBS_KEY) ?? "[]") as Job[];

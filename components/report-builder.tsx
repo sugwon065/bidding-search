@@ -10,12 +10,12 @@ import { cn } from "@/lib/utils";
 const BUILD_STEPS = ["시세 데이터 정리", "출처별 시세 비교", "6개월 추이 · 거래 이력 반영", "보고서 문서 작성"];
 const BUILD_MS = 3600;
 
-export function ReportBuilder({ item, title, to }: { item: JobItem; title: string; to: string }) {
+export function ReportBuilder({ item, title, to, dashboard }: { item: JobItem; title: string; to: string; dashboard?: string }) {
   const router = useRouter();
   const user = useStoredUser();
   const [progress, setProgress] = useState(0);
   // 화면이 다시 그려져도 처음 받은 내용으로 한 번만 진행
-  const [job] = useState(() => ({ item, title }));
+  const [job] = useState(() => ({ item, title, dashboard }));
 
   useEffect(() => {
     const start = Date.now();
@@ -25,7 +25,7 @@ export function ReportBuilder({ item, title, to }: { item: JobItem; title: strin
       if (p >= 100) {
         clearInterval(timer);
         // 이전 작업에도 남기고, 화면은 미리 만들어 둔 PDF 보고서로 이동 (시연용)
-        saveJob({ title: job.title, memo: "", author: user?.name ?? "demo", items: [job.item], total: job.item.total });
+        saveJob({ title: job.title, memo: "", author: user?.name ?? "demo", items: [job.item], total: job.item.total, dashboard: job.dashboard });
         toast("보고서를 만들었습니다");
         router.push(to);
       }

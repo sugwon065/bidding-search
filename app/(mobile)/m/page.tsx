@@ -12,6 +12,7 @@ import { CONDITION_KEYS, CONDITIONS, OS_LICENSE, SOURCE_KEYS, SOURCE_META, condi
 import type { OcrResult } from "@/lib/ocr";
 import { toast, type JobItem } from "@/lib/client-store";
 import { cn, won } from "@/lib/utils";
+import { queryToParams } from "@/lib/query";
 
 type ModelItem = Omit<AssetModel, "options"> & { options: Omit<AssetModel["options"][number], "launchPrice" | "companyPrices" | "webListings">[] };
 type Step = "photo" | "condition" | "result";
@@ -82,6 +83,7 @@ export default function MobilePage() {
         res,
         body: await res.json(),
       })),
+      true,
     );
     setLoading(false);
     if (!res.ok) return toast(body.error ?? "조회에 실패했어요");
@@ -210,7 +212,7 @@ export default function MobilePage() {
               <Camera className="h-5 w-5" />
             </button>
           </BottomBar>
-          {building && <ReportBuilder item={toJobItem(result)} title={`${result.model.brand} ${result.model.name} ${result.model.modelCode} 시세 보고서`} to="/m/report" />}
+          {building && <ReportBuilder item={toJobItem(result)} title={`${result.model.brand} ${result.model.name} ${result.model.modelCode} 시세 보고서`} to="/m/report" dashboard={queryToParams(result.query)} />}
         </section>
       )}
     </>

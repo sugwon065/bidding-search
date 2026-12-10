@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { AlertTriangle, CheckCircle2, CloudUpload, FileImage, ImagePlus, MonitorCog, RotateCcw, ScanLine, ScanSearch, Sparkles, Tag } from "lucide-react";
+import { AlertTriangle, CheckCircle2, CloudUpload, FileImage, Images, ImagePlus, MonitorCog, RotateCcw, ScanLine, ScanSearch, Tag } from "lucide-react";
 import type { OcrResult, PhotoKind } from "@/lib/ocr";
 import { cn } from "@/lib/utils";
 
@@ -267,9 +267,9 @@ export function PhotoPanel({ onRecognized, touch }: { onRecognized: (result: Ocr
           <button
             onClick={pickSample}
             className="flex h-12 cursor-pointer items-center gap-1.5 rounded-xl border border-line px-4 text-sm font-bold text-[#57524f] transition hover:border-brand hover:text-brand"
-            title="준비된 샘플 사진 2장으로 시연"
+            title="갤러리에서 사진 2장 고르기"
           >
-            <Sparkles className="h-4 w-4" /> 샘플로 시연
+            <Images className="h-4 w-4" /> 갤러리
           </button>
         </div>
       )}

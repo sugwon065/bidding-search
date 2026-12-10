@@ -3,9 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, ExternalLink, FileText, History, PencilLine, Search, TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowLeft, ChevronRight, ExternalLink, FileText, History, PencilLine, Search } from "lucide-react";
+import Image from "next/image";
+import { DetailModal, SummaryTiles } from "@/components/detail-modal";
 import { Button } from "@/components/ui";
-import { PriceChart } from "@/components/price-chart";
+import { PriceBarChart, type PriceBar } from "@/components/price-chart";
 import { findModel, optionSummary } from "@/data/models";
 import { LookupProgress, withLookupDelay } from "@/components/lookup-progress";
 import { SOURCE_KEYS, SOURCE_META, conditionLabel, type PriceResult, type SourceKey } from "@/lib/pricing";
@@ -18,21 +20,22 @@ export default function DashboardPage() {
   const params = useSearchParams();
   const query = useMemo(() => paramsToQuery(params), [params]);
   const key = query ? queryToParams(query) : "";
+  // 이전 작업에서 열 때(from=history)는 조회 진행 화면 없이 바로 보여줌
+  const instant = params.get("from") === "history";
   const [state, setState] = useState<{ key: string; data?: PriceResult; error?: string }>({ key: "" });
 
   useEffect(() => {
     if (!query) return;
     let alive = true;
-    withLookupDelay(
-      fetch("/api/price", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(query) }).then(async (r) => ({
-        ok: r.ok,
-        body: await r.json(),
-      })),
-    ).then(({ ok, body }) => alive && setState(ok ? { key, data: body as PriceResult } : { key, error: body.error ?? "조회에 실패했습니다" }));
+    const req = fetch("/api/price", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(query) }).then(async (r) => ({
+      ok: r.ok,
+      body: await r.json(),
+    }));
+    (instant ? req : withLookupDelay(req)).then(({ ok, body }) => alive && setState(ok ? { key, data: body as PriceResult } : { key, error: body.error ?? "조회에 실패했습니다" }));
     return () => {
       alive = false;
     };
-  }, [key, query]);
+  }, [key, query, instant]);
 
   if (!query)
     return (
@@ -44,6 +47,7 @@ export default function DashboardPage() {
       </Empty>
     );
   if (state.key !== key) {
+    if (instant) return null;
     const m = findModel(query.modelId);
     return <LookupProgress key={key} title={m ? `${m.brand} ${m.name} ${m.modelCode}` : undefined} />;
   }
@@ -58,8 +62,9 @@ function Empty({ children }: { children: React.ReactNode }) {
 
 /* ================================================================
  * 한 화면 배치 (1440×900 기준, 스크롤 없음)
- *  ┌ 예상 단가 │ 사양 시트 ┬──── 출처별 시세 ────────────────┐  (5)
- *  ├──── 6개월 추이 ───────┼──────── 최근 거래 이력 ────────┤  (5)
+ *  ┌ 예상 단가 │ 사양 시트 ┬─ 회사 시세 ─┐ ┌─ 웹 시세 ─┐  (5)
+ *  ├────── 가격 비교 ──────┤             └───────────┤  (5)
+ *  │                      └──── 최근 거래 이력 ──────┘     ← 회사 시세 + 거래 이력 = ㄴ자 박스
  *          4                              6
  * ================================================================ */
 
@@ -67,6 +72,9 @@ function Dashboard({ result, paramsKey }: { result: PriceResult; paramsKey: stri
   const { model, option, query, primary } = result;
   const specText = optionSummary({ ...option, ramGB: query.ramGB ?? option.ramGB, storage: query.storage ?? option.storage });
   const [building, setBuilding] = useState(false);
+  const [tradeDetail, setTradeDetail] = useState(false);
+  const [webDetail, setWebDetail] = useState(false);
+  const priceBars = toPriceBars(result);
 
   // 지금 보고 있는 시세 한 건 → 보고서 항목
   const item: JobItem = {
@@ -123,13 +131,10 @@ function Dashboard({ result, paramsKey }: { result: PriceResult; paramsKey: stri
           <div className="bg-brand-gradient relative flex min-h-0 flex-col overflow-hidden rounded-3xl p-5 text-white shadow-float">
             <span className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/10" />
             <p className="text-sm font-semibold text-[#ffe7d9]">예상 매입 단가</p>
-            <p className="mt-1.5 text-[30px] font-extrabold leading-none tracking-tight">{won(result.unit)}</p>
-            <p className="mt-2 text-xs text-[#ffe7d9]">
-              × {query.quantity.toLocaleString()}대 = <b className="text-sm text-white">{won(result.total)}</b>
-            </p>
+            <p className="mt-2 text-[34px] font-extrabold leading-none tracking-tight">{won(result.unit)}</p>
 
-            {/* 무엇의 시세인가 */}
-            <dl className="mt-3 space-y-1 border-t border-white/20 pt-3 text-[13px]">
+            {/* 무엇의 시세인가: 남은 높이를 고르게 나눠 채움 */}
+            <dl className="mt-5 flex min-h-0 flex-1 flex-col divide-y divide-white/20 border-t border-white/25">
               {(
                 [
                   ["모델명", `${model.brand} ${model.name}`],
@@ -137,32 +142,14 @@ function Dashboard({ result, paramsKey }: { result: PriceResult; paramsKey: stri
                   ["등급", conditionLabel(query.condition)],
                 ] as const
               ).map(([k, v]) => (
-                <div key={k} className="grid grid-cols-[56px_1fr] items-baseline gap-2">
+                <div key={k} className="flex min-h-0 flex-1 flex-col justify-center">
                   <dt className="text-[11px] font-semibold text-[#ffd2b8]">{k}</dt>
-                  <dd className="line-clamp-2 break-keep font-bold leading-snug" title={v}>
+                  <dd className="mt-0.5 truncate text-[15px] font-extrabold" title={v}>
                     {v}
                   </dd>
                 </div>
               ))}
             </dl>
-
-            {/* 어떤 시세로 계산했나 */}
-            <div className="mt-auto shrink-0 rounded-2xl bg-white/14 p-3">
-              <p className="text-[11px] font-semibold text-[#ffd2b8]">시세 계산 기준</p>
-              <p className="mt-1 flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-[13px] font-extrabold">
-                  <span className="h-2 w-2 rounded-full ring-2 ring-white" style={{ background: SOURCE_META[primary].color }} />
-                  {SOURCE_META[primary].label}
-                  {primary === "company" && <span className="text-[11px] font-semibold text-[#ffd2b8]">최근 월</span>}
-                </span>
-                <b className="text-[13px]">{won(result.base)}</b>
-              </p>
-              <p className="mt-1.5 text-[11px] leading-4 text-[#ffe3d2]">
-                {result.adjustments.length === 0
-                  ? "보정 없음 · 기준가 그대로"
-                  : `보정 ${result.adjustments.length}건: ${result.adjustments.map((x) => x.label).join(", ")}`}
-              </p>
-            </div>
           </div>
           <Card className="flex flex-col">
             <Title title="사양 시트" />
@@ -189,49 +176,64 @@ function Dashboard({ result, paramsKey }: { result: PriceResult; paramsKey: stri
           </Card>
         </div>
 
-        {/* 우상단: 출처별 시세 */}
-        <Card className="flex flex-col">
-          <Title title="출처별 시세" right={<span className="text-[11px] text-mute">최저 · 중앙 · 최고 (같은 눈금) · 회사 → 웹 순 기준가</span>} />
-          <Sources result={result} />
-        </Card>
-
-        {/* 좌하단: 6개월 추이 */}
+        {/* 좌하단: 가격 비교 막대그래프 */}
         <Card className="flex flex-col">
           <Title
-            title="최근 6개월 시세 추이"
+            title="가격 비교"
             right={
-              result.change !== undefined ? (
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold",
-                    result.change >= 0 ? "bg-[#1fbf7a]/12 text-[#18a869]" : "bg-[#ef5b7a]/12 text-[#e0405f]",
-                  )}
-                >
-                  {result.change >= 0 ? <TrendingUp className="h-3.5 w-3.5" /> : <TrendingDown className="h-3.5 w-3.5" />}
-                  전월 대비 {result.change >= 0 ? "+" : ""}
-                  {result.change.toFixed(1)}%
+              priceBars[0].price > 0 ? (
+                <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-bold text-brand">
+                  예상 매입단가 = 출시가의 {Math.round((result.unit / priceBars[0].price) * 100)}%
                 </span>
-              ) : (
-                <span className="text-xs text-mute">추정 추이 (참고용)</span>
-              )
+              ) : null
             }
           />
           <div className="min-h-0 flex-1">
-            <PriceChart data={result.trend} height="100%" />
+            <PriceBarChart data={priceBars} height="100%" />
           </div>
         </Card>
 
-        {/* 우하단: 최근 거래 이력 */}
-        <Card className="flex flex-col">
-          <Title
-            title="최근 거래 이력"
-            right={<span className="text-xs text-mute">{result.history.length ? `사내 거래 ${result.history.length}건 · 같은 사양 옵션` : ""}</span>}
-          />
-          <TradeTable result={result} />
-        </Card>
+        {/* 우측: ㄴ자 박스(회사 시세 + 최근 거래 이력) · 웹 시세는 따로 */}
+        <div className="col-start-2 row-span-2 row-start-1 grid min-h-0 grid-cols-2 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-4 [filter:drop-shadow(0_0_1px_rgb(60_40_25/0.18))_drop-shadow(0_10px_24px_rgb(120_60_20/0.08))]">
+          {/* ㄴ 윗부분: 회사 시세 (아래 거래 이력과 이어짐) */}
+          <div className="relative -mb-4 flex min-h-0 flex-col rounded-t-3xl bg-[#ffeee3] p-1 pb-4">
+            <div className="flex min-h-0 flex-1 flex-col rounded-[20px] bg-white p-4 text-ink">
+              <SourceCard result={result} k="company" />
+            </div>
+            {/* 안쪽으로 둥근 모서리 (ㄴ자 연결부) */}
+            <span aria-hidden className="absolute -right-4 bottom-0 h-4 w-4 bg-[radial-gradient(circle_at_100%_0,transparent_15.5px,#ffeee3_16px)]" />
+          </div>
+
+          {/* 웹 시세: 위치 그대로, 별도 박스 */}
+          <div className="flex min-h-0 flex-col rounded-3xl bg-[#eceff3] p-1">
+            <div className="flex min-h-0 flex-1 flex-col rounded-[20px] bg-white p-4 text-ink">
+              <SourceCard result={result} k="web" onDetail={() => setWebDetail(true)} />
+            </div>
+          </div>
+
+          {/* ㄴ 아랫부분: 최근 거래 이력 */}
+          <div className="col-span-2 flex min-h-0 flex-col rounded-b-3xl rounded-tr-3xl bg-[#ffeee3] p-1 pt-0">
+            <div className="flex min-h-0 flex-1 flex-col rounded-[20px] bg-white p-4 text-ink">
+              <Title
+                title="최근 거래 이력"
+                right={
+                  result.history.length ? (
+                    <span className="flex items-center gap-2">
+                      <span className="text-xs text-mute">사내 거래 {result.history.length}건 · 같은 사양 옵션</span>
+                      <DetailButton onClick={() => setTradeDetail(true)} />
+                    </span>
+                  ) : null
+                }
+              />
+              <TradeTable result={result} />
+            </div>
+          </div>
+        </div>
       </div>
 
-      {building && <ReportBuilder item={item} title={`${model.brand} ${model.name} ${model.modelCode} 시세 보고서`} to="/report" />}
+      {tradeDetail && <TradeDetail result={result} onClose={() => setTradeDetail(false)} />}
+      {webDetail && <WebDetail result={result} onClose={() => setWebDetail(false)} />}
+      {building && <ReportBuilder item={item} title={`${model.brand} ${model.name} ${model.modelCode} 시세 보고서`} to="/report" dashboard={paramsKey} />}
     </div>
   );
 }
@@ -254,21 +256,8 @@ function Title({ title, right, icon }: { title: string; right?: React.ReactNode;
   );
 }
 
-function SourceBadge({ k, solid }: { k: SourceKey; solid?: boolean }) {
-  const m = SOURCE_META[k];
-  return (
-    <span
-      className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold"
-      style={solid ? { background: m.color, color: "#fff" } : { background: `${m.color}1f`, color: m.color }}
-    >
-      <span className="h-1.5 w-1.5 rounded-full" style={{ background: solid ? "#fff" : m.color }} />
-      {m.label}
-    </span>
-  );
-}
-
-function Sources({ result }: { result: PriceResult }) {
-  const { model, sources, primary } = result;
+function SourceCard({ result, k, onDetail }: { result: PriceResult; k: SourceKey; onDetail?: () => void }) {
+  const { model, sources } = result;
   const q = encodeURIComponent(model.modelCode);
   // 웹 시세 근거: 중고 매물(번개장터·중고나라) + 신품가 참고(다나와)
   const links = [
@@ -276,88 +265,96 @@ function Sources({ result }: { result: PriceResult }) {
     { label: "중고나라", href: `https://web.joongna.com/search/${q}` },
     { label: "다나와 신품", href: `https://search.danawa.com/dsearch.php?query=${q}` },
   ];
-  // 세 출처를 같은 눈금 위에 그려서 서로 비교되게 함
-  const all = SOURCE_KEYS.flatMap((k) => (sources[k] ? [sources[k]!.low, sources[k]!.high] : []));
+  // 두 출처를 같은 눈금 위에 그려서 서로 비교되게 함
+  const all = SOURCE_KEYS.flatMap((x) => (sources[x] ? [sources[x]!.low, sources[x]!.high] : []));
   const min = Math.min(...all);
   const max = Math.max(...all);
   const pos = (v: number) => (max === min ? 50 : ((v - min) / (max - min)) * 100);
 
+  const s = sources[k];
+  const color = SOURCE_META[k].color;
+
   return (
-    <div className="grid min-h-0 flex-1 grid-cols-2 gap-3">
-      {SOURCE_KEYS.map((k, i) => {
-        const s = sources[k];
-        const isPrimary = k === primary;
-        const color = SOURCE_META[k].color;
-        return (
-          <div
-            key={k}
-            className={cn("flex min-h-0 flex-col rounded-2xl border-2 p-3.5", !isPrimary && "border-line", !s && "opacity-55")}
-            style={isPrimary ? { borderColor: color } : undefined}
-          >
-            <div className="flex items-center justify-between">
-              <SourceBadge k={k} />
-              <span className="text-[11px] font-bold text-mute">{isPrimary ? "기준가" : `${i + 1}순위`}</span>
-            </div>
+    <div className={cn("flex min-h-0 flex-1 flex-col", !s && "opacity-55")}>
+      {/* 제목 한 줄: 출처 이름 (두 카드 같은 형식) */}
+      <div className="flex shrink-0 items-center justify-between">
+        <h3 className="flex items-center gap-2 text-[15px] font-extrabold">
+          <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
+          {SOURCE_META[k].label}
+        </h3>
+        {onDetail && <DetailButton onClick={onDetail} />}
+      </div>
 
-            {s ? (
-              <>
-                {/* 중앙값 크게 */}
-                <p className="mt-3 text-[11px] font-semibold text-mute">중앙값</p>
-                <p className="text-[22px] font-extrabold leading-tight tracking-tight">{won(s.median)}</p>
+      {s ? (
+        <div className="flex min-h-0 flex-1 flex-col justify-evenly">
+          <div>
+            <p className="text-[11px] font-semibold text-mute">중앙값</p>
+            <p className="text-[26px] font-extrabold leading-tight tracking-tight">{won(s.median)}</p>
+          </div>
 
-                {/* 최저 ─●─ 최고 (세 카드 공통 눈금) */}
-                <div className="relative mt-3 h-2 rounded-full bg-field">
-                  <span
-                    className="absolute inset-y-0 rounded-full opacity-35"
-                    style={{ left: `${pos(s.low)}%`, width: `${Math.max(2, pos(s.high) - pos(s.low))}%`, background: color }}
-                  />
-                  <span
-                    className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow"
-                    style={{ left: `${pos(s.median)}%`, background: color }}
-                  />
-                </div>
+          {/* 최저 ─●─ 최고 (두 출처 공통 눈금) */}
+          <div className="relative h-2 rounded-full bg-field">
+            <span
+              className="absolute inset-y-0 rounded-full opacity-35"
+              style={{ left: `${pos(s.low)}%`, width: `${Math.max(2, pos(s.high) - pos(s.low))}%`, background: color }}
+            />
+            <span
+              className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-[3px] border-white shadow"
+              style={{ left: `${pos(s.median)}%`, background: color }}
+            />
+          </div>
 
-                <div className="mt-3 grid grid-cols-3 gap-1 text-center">
-                  {(
-                    [
-                      ["최저", s.low],
-                      ["중앙", s.median],
-                      ["최고", s.high],
-                    ] as const
-                  ).map(([label, v]) => (
-                    <div key={label} className={cn("rounded-lg py-1.5", label === "중앙" ? "bg-[#fff1e8]" : "bg-field")}>
-                      <p className="text-[10px] font-semibold text-mute">{label}</p>
-                      <p className={cn("whitespace-nowrap px-0.5 text-[12px] font-extrabold tracking-[-0.04em]", v >= 1_000_000 && "text-[11px]", label === "중앙" && "text-brand")}>{won(v)}</p>
-                    </div>
-                  ))}
-                </div>
+          <div className="grid grid-cols-3 gap-1.5 text-center">
+            {(
+              [
+                ["최저", s.low],
+                ["중앙", s.median],
+                ["최고", s.high],
+              ] as const
+            ).map(([label, v]) => (
+              <div key={label} className={cn("rounded-lg py-2", label === "중앙" ? "bg-[#fff1e8]" : "bg-field")}>
+                <p className="text-[10px] font-semibold text-mute">{label}</p>
+                <p className={cn("whitespace-nowrap px-0.5 text-[13px] font-extrabold tracking-[-0.04em]", v >= 1_000_000 && "text-[12px]", label === "중앙" && "text-brand")}>{won(v)}</p>
+              </div>
+            ))}
+          </div>
 
-                {/* 세 카드 모두 같은 위치에 한 줄씩: 보조 정보 → 출처 설명 */}
-                <div className="mt-2.5 flex h-5 items-center gap-2 overflow-hidden whitespace-nowrap text-[11px]">
-                  {k === "company" && (
-                    <span className="text-mute">
-                      최근 월 <b className="text-ink">{won(s.value)}</b>
-                      {isPrimary && " · 기준가"}
-                    </span>
-                  )}
-                  {k === "web" &&
-                    links.map((l) => (
-                      <a key={l.label} href={l.href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-semibold text-brand hover:underline">
-                        {l.label}
-                        <ExternalLink className="h-2.5 w-2.5" />
-                      </a>
-                    ))}
-                </div>
-                <p className="mt-auto truncate border-t border-line pt-2 text-[11px] text-mute" title={s.note}>
-                  {s.note}
-                </p>
-              </>
-            ) : (
-              <p className="mt-3 grid flex-1 place-items-center rounded-xl bg-field text-xs text-mute">{k === "company" ? "사내 거래 이력 없음" : "웹 매물 없음"}</p>
+          {/* 출처 설명 (+ 웹은 매물 바로가기) */}
+          <div className="space-y-2">
+            <p className="truncate text-[11px] text-mute" title={s.note}>
+              {s.note}
+            </p>
+            {k === "company" && (
+              // 웹 카드의 바로가기 줄과 같은 자리: 회사 시세 근거 요약
+              <div className="grid grid-cols-2 gap-1.5">
+                {["시세표", "사내 거래 DB"].map((t) => (
+                  <span key={t} className="inline-flex h-8 items-center justify-center rounded-lg border border-line bg-field text-xs font-bold text-sub">
+                    {t}
+                  </span>
+                ))}
+              </div>
+            )}
+            {k === "web" && (
+              <div className="grid grid-cols-3 gap-1.5">
+                {links.map((l) => (
+                  <a
+                    key={l.label}
+                    href={l.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-8 items-center justify-center gap-1 rounded-lg border border-brand/40 bg-brand-soft text-xs font-bold text-brand transition hover:bg-brand hover:text-white"
+                  >
+                    {l.label}
+                    <ExternalLink className="h-3 w-3" />
+                  </a>
+                ))}
+              </div>
             )}
           </div>
-        );
-      })}
+        </div>
+      ) : (
+        <p className="mt-3 grid flex-1 place-items-center rounded-xl bg-field text-xs text-mute">{k === "company" ? "사내 거래 이력 없음" : "웹 매물 없음"}</p>
+      )}
     </div>
   );
 }
@@ -410,3 +407,240 @@ function TradeTable({ result }: { result: PriceResult }) {
   );
 }
 
+
+/* ---------- 가격 비교 막대 (시연용: 없는 값은 기준가로 적당히 채움) ---------- */
+function toPriceBars(r: PriceResult): PriceBar[] {
+  const k = (v: number) => Math.round(v / 1000) * 1000;
+  const bidAvg = r.history.length ? r.history.reduce((s, t) => s + t.unit, 0) / r.history.length : r.base * 0.93;
+  return [
+    { label: "출시가", price: k(r.option.launchPrice ?? r.base * 2.4), color: "#d6cfc9" },
+    { label: "거래가", price: k(r.sources.company?.value ?? r.base), color: "#f9c4a6" },
+    { label: "과거 비딩 거래", price: k(bidAvg), color: "#f7a37a" },
+    { label: "중고가", price: k(r.sources.web?.median ?? r.base * 1.05), color: "#8a97a8" },
+    { label: "예상 매입단가", price: r.unit, color: "#f26f30" },
+  ];
+}
+
+/* ---------- 최근 거래 이력 자세히 (팝업) ---------- */
+function TradeDetail({ result, onClose }: { result: PriceResult; onClose: () => void }) {
+  const { model, option, historyAll: history } = result;
+  const units = history.map((t) => t.unit);
+  const qty = history.reduce((s, t) => s + t.quantity, 0);
+  const amount = history.reduce((s, t) => s + t.unit * t.quantity, 0);
+  const k = (v: number) => Math.round(v / 1000) * 1000;
+  // 대시보드 표 아래 '최근 N건 평균'과 같은 값(단순 평균)
+  const avg = k(units.reduce((x, y) => x + y, 0) / units.length);
+
+  return (
+    <DetailModal eyebrow="사내 거래 DB" title="최근 6개월 거래 이력" subtitle={`${model.brand} ${model.name} ${model.modelCode} · ${optionSummary(option)}`} onClose={onClose}>
+      <SummaryTiles
+        items={[
+          ["거래 건수", `${history.length}건`],
+          ["총 거래 수량", `${qty.toLocaleString()}대`],
+          ["평균 매입 단가", won(avg)],
+          ["단가 범위", `${won(Math.min(...units))} ~ ${won(Math.max(...units))}`],
+        ]}
+      />
+
+        <div className="mt-5 min-h-0 flex-1 overflow-y-auto rounded-xl border border-line">
+        <table className="w-full whitespace-nowrap text-[13px]">
+          <thead>
+            <tr className="sticky top-0 z-10 bg-[#faf7f5] text-left text-[11px] text-mute shadow-[0_1px_0_#ece6e1]">
+              <th className="px-3 py-2.5 font-semibold">No</th>
+              <th className="px-3 py-2.5 font-semibold">거래일</th>
+              <th className="px-3 py-2.5 font-semibold">건명</th>
+              <th className="px-3 py-2.5 font-semibold">등급</th>
+              <th className="px-3 py-2.5 text-right font-semibold">수량</th>
+              <th className="px-3 py-2.5 text-right font-semibold">매입 단가</th>
+              <th className="px-3 py-2.5 text-right font-semibold">매입 총액</th>
+            </tr>
+          </thead>
+          <tbody>
+            {history.map((t, i) => (
+              <tr key={t.date} className="h-10 border-b border-line/70 last:border-0 hover:bg-[#fffaf6]">
+                <td className="px-3 text-mute">{i + 1}</td>
+                <td className="px-3 text-mute">{t.date}</td>
+                <td className="px-3 font-semibold">{t.title}</td>
+                <td>{conditionLabel(t.condition)}</td>
+                <td className="px-3 text-right">{t.quantity.toLocaleString()}대</td>
+                <td className="px-3 text-right font-bold">{won(t.unit)}</td>
+                <td className="px-3 text-right font-bold">{won(t.unit * t.quantity)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="sticky bottom-0 bg-white shadow-[0_-1px_0_#ece6e1]">
+            <tr>
+              <td colSpan={4} className="px-3 py-3 font-bold">합계</td>
+              <td className="px-3 py-3 text-right font-bold">{qty.toLocaleString()}대</td>
+              <td className="px-3 py-3 text-right text-mute">평균 {won(avg)}</td>
+              <td className="px-3 py-3 text-right text-[15px] font-extrabold text-brand">{won(amount)}</td>
+            </tr>
+          </tfoot>
+        </table>
+        </div>
+
+        <p className="mt-4 shrink-0 rounded-xl bg-field px-4 py-2.5 text-xs text-mute">
+          같은 모델 · 같은 사양 옵션의 최근 사내 매입 거래입니다. 회사 시세(시세표)는 이 거래들을 기준으로 정해요.
+        </p>
+    </DetailModal>
+  );
+}
+
+function DetailButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="bg-brand-gradient inline-flex items-center gap-0.5 rounded-lg px-2.5 py-1 text-xs font-bold text-white shadow-md shadow-brand/25 transition hover:brightness-110"
+    >
+      자세히 <ChevronRight className="h-3.5 w-3.5" />
+    </button>
+  );
+}
+
+/* ---------- 웹 시세 자세히: 검색 자료 표 (공식 출시가 → 다나와 신품가 → 중고 매물) ---------- */
+type Site = "samsung" | "danawa" | "bunjang" | "joongna" | "daangn";
+
+interface WebRow {
+  site: Site;
+  kind: "출시가 (참고)" | "신품 최저가" | "중고 매물";
+  title: string;
+  seller: string;
+  price: number;
+  href: string;
+}
+
+function SiteLogo({ site }: { site: Site }) {
+  // 받은 로고 이미지가 있는 곳은 이미지, 없는 곳은 글자 로고
+  if (site === "danawa") return <Image src="/brand/sites/danawa.jpg" alt="다나와" width={429} height={103} className="h-[15px] w-auto" />;
+  if (site === "bunjang") return <Image src="/brand/sites/bunjang.png" alt="번개장터" width={736} height={278} className="h-[26px] w-auto" />;
+  if (site === "daangn") return <Image src="/brand/sites/daangn.svg" alt="당근" width={850} height={238} className="h-[20px] w-auto" />;
+  if (site === "joongna") return <span className="text-[13px] font-black tracking-tight text-[#0fbf5f]">중고나라</span>;
+  return <span className="text-[12px] font-black tracking-[0.08em] text-[#1428a0]">SAMSUNG</span>;
+}
+
+function webRows(r: PriceResult): WebRow[] {
+  const { model, option } = r;
+  const code = `${model.modelCode}-${option.id.toUpperCase()}`;
+  const q = encodeURIComponent(model.modelCode);
+  const k = (v: number) => Math.round(v / 1000) * 1000;
+  const launch = option.launchPrice ?? r.base * 2.4;
+  const name = `${model.brand} ${model.name} ${code}`;
+  const href: Record<Site, string> = {
+    samsung: `https://www.samsung.com/sec/search/?keyword=${q}`,
+    danawa: `https://search.danawa.com/dsearch.php?query=${encodeURIComponent(code)}`,
+    bunjang: `https://m.bunjang.co.kr/search/products?q=${q}`,
+    joongna: `https://web.joongna.com/search/${q}`,
+    daangn: `https://www.daangn.com/kr/buy-sell/?search=${q}`,
+  };
+
+  // 1) 공식 출시가
+  const rows: WebRow[] = [
+    { site: "samsung", kind: "출시가 (참고)", title: `${name} (${optionSummary(option)})`, seller: "삼성닷컴 · 판매 종료", price: k(launch * 1.12) - 1000, href: href.samsung },
+  ];
+
+  // 2) 다나와 쇼핑몰별 신품가 (최저가 순)
+  // 다나와 쇼핑몰별 최저가 상위 2곳 (2026.12.10 조회: 와이케이샵 1,303,000 · G마켓 1,326,770)
+  const malls: [string, number][] = [["와이케이샵", 1], ["G마켓", 1.01824]];
+  for (const [mall, f] of malls) rows.push({ site: "danawa", kind: "신품 최저가", title: `${name} 새상품`, seller: mall, price: Math.round((launch * f) / 10) * 10, href: href.danawa });
+
+  // 3) 중고 매물: 사이트별로 묶어서 (번개장터 → 중고나라 → 당근)
+  const bunjang = (option.webListings ?? []).map((l) => ({ ...l }));
+  const daangnTitles = [`${model.name} 노트북 팝니다 (${model.modelCode})`, `삼성 노트북 ${model.modelCode} 충전기 포함`];
+  const joongnaTitles = [`${model.name} ${model.modelCode} 풀박스 상태 좋아요`, `${model.brand} ${model.name} 15.6인치 ${option.cpu?.family ?? ""} 판매합니다`, `${model.modelCode} 사무용 노트북 직거래`];
+  const med = r.sources.web?.median ?? r.base;
+  // 중고나라 · 당근은 시연용 예시 매물: 번개장터와 비슷한 범위로
+  const joongna = [0.965, 0.99, 1.01].map((f, i) => ({ site: "중고나라" as const, title: joongnaTitles[i], price: k(med * f) }));
+  const daangn = [0.95, 0.98].map((f, i) => ({ site: "당근" as const, title: daangnTitles[i], price: k(med * f) }));
+  // 같은 사이트끼리 모으고, 사이트 안에서는 가격 낮은 순
+  // 상태는 같은 사이트 안에서 가격 순서와 맞게 (낮은 값 B급 → A급 → 높은 값 S급)
+  const grade = (i: number, n: number) => (n <= 1 ? "A급" : i / (n - 1) < 0.34 ? "B급" : i / (n - 1) < 0.67 ? "A급" : "S급");
+  const mixed = [bunjang, joongna, daangn].flatMap((g) => [...g].sort((a, b) => a.price - b.price).map((l, i, arr) => ({ ...l, grade: grade(i, arr.length) })));
+  mixed.forEach((l) =>
+    rows.push({
+      site: l.site === "중고나라" ? "joongna" : l.site === "당근" ? "daangn" : "bunjang",
+      kind: "중고 매물",
+      title: l.title,
+      seller: `개인 판매 · ${l.grade}`,
+      price: l.price,
+      href: l.site === "중고나라" ? href.joongna : l.site === "당근" ? href.daangn : href.bunjang,
+    }),
+  );
+  return rows;
+}
+
+function WebDetail({ result, onClose }: { result: PriceResult; onClose: () => void }) {
+  const { model, option } = result;
+  const rows = webRows(result);
+  const official = rows.find((x) => x.kind === "출시가 (참고)")!;
+  const lowest = Math.min(...rows.filter((x) => x.kind === "신품 최저가").map((x) => x.price));
+  const used = rows.filter((x) => x.kind === "중고 매물").map((x) => x.price).sort((a, b) => a - b);
+  const usedMedian = used.length ? used[Math.floor(used.length / 2)] : 0;
+
+  return (
+    <DetailModal eyebrow="웹 시세 검색 자료" title="웹 시세 상세" subtitle={`${model.brand} ${model.name} ${model.modelCode} · ${optionSummary(option)}`} onClose={onClose}>
+      <SummaryTiles
+        items={[
+          ["출시가 (참고)", won(official.price)],
+          ["다나와 신품 최저가", won(lowest)],
+          ["중고 매물 중앙값", won(usedMedian)],
+          ["중고 매물", `${used.length}건 · ${won(used[0] ?? 0)} ~ ${won(used[used.length - 1] ?? 0)}`],
+        ]}
+      />
+
+      <div className="mt-5 min-h-0 flex-1 overflow-y-auto rounded-xl border border-line">
+        <table className="w-full whitespace-nowrap text-[13px]">
+          <thead>
+            <tr className="sticky top-0 z-10 bg-[#faf7f5] text-left text-[11px] text-mute shadow-[0_1px_0_#ece6e1]">
+              <th className="w-[120px] px-3 py-2.5 font-semibold">출처</th>
+              <th className="px-3 py-2.5 font-semibold">구분</th>
+              <th className="px-3 py-2.5 font-semibold">상품명</th>
+              <th className="px-3 py-2.5 font-semibold">판매처 · 상태</th>
+              <th className="px-3 py-2.5 text-right font-semibold">가격</th>
+              <th className="px-3 py-2.5 text-right font-semibold">링크</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((x, i) => (
+              <tr key={i} className={cn("h-12 border-b border-line/70 last:border-0 hover:bg-[#fffaf6]", i > 0 && rows[i - 1].kind !== x.kind && "border-t-2 border-t-line")}>
+                <td className="px-3">
+                  <span className="flex h-7 items-center">
+                    <SiteLogo site={x.site} />
+                  </span>
+                </td>
+                <td className="px-3">
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[11px] font-bold",
+                      x.kind === "출시가 (참고)" ? "bg-[#1428a0]/10 text-[#1428a0]" : x.kind === "신품 최저가" ? "bg-[#4db849]/12 text-[#2e8f2b]" : "bg-brand-soft text-brand",
+                    )}
+                  >
+                    {x.kind}
+                  </span>
+                </td>
+                <td className="max-w-[340px] truncate px-3 font-semibold" title={x.title}>
+                  {x.title}
+                </td>
+                <td className="px-3 text-sub">{x.seller}</td>
+                <td className="px-3 text-right font-bold">{won(x.price)}</td>
+                <td className="px-3 text-right">
+                  <a
+                    href={x.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex h-8 items-center gap-1 rounded-lg border border-brand/40 bg-brand-soft px-3 text-xs font-bold text-brand transition hover:bg-brand hover:text-white"
+                  >
+                    바로가기 <ExternalLink className="h-3 w-3" />
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <p className="mt-4 shrink-0 rounded-xl bg-field px-4 py-2.5 text-xs text-mute">
+        웹 시세(중앙값)는 번개장터 중고 매물 판매가로 계산해요. 출시가는 공식 자료가 없어 참고값이고, 중고나라 · 당근 매물은 시연용 예시예요. 바로가기는 각 사이트 검색 결과로 연결돼요.
+      </p>
+    </DetailModal>
+  );
+}

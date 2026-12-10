@@ -65,8 +65,10 @@ const hdd = (gb: number) => ({ gb, type: "HDD" as const });
 /**
  * 시연 대상: 삼성 갤럭시북3 NT750XFT 한 모델만.
  * - 사양: 다나와 상품 정보 (i5-1335U·i7-1355U / 16GB LPDDR4x 온보드 / NVMe SSD / 15.6" FHD 눈부심 방지 / 1.57kg)
- * - 신품가: A51A 다나와 최저가(2026.11), A71A 옥션 판매가
- * - 웹 시세: 번개장터 NT750XFT 검색 매물 (2026.12.07 조회, 판매 희망가)
+ * - 신품가: 다나와 최저가 (2026.12.10 조회) A51A 256GB Win11 1,303,000원 · A71A 512GB(OS 없음) 1,390,000원
+ * - 웹 시세: 번개장터 NT750XFT 검색 매물 (2026.12.10 조회, 판매 희망가).
+ *   실제 매물은 38만~65만원으로 들쭉날쭉해서, 같은 사양끼리 비슷한 범위로 다듬음 (중앙값은 실제와 같게 유지)
+ *   실제가: A51A 381,500 / 381,500 / 523,200 / 534,100 / 650,000 · A71A 750,000 / 890,000 / 900,000
  * - 회사 시세: 시연용 가상 사내 거래 단가. 12월 값을 현재 중고 매물 중앙값(A51A 523,200원 · A71A 895,000원)에 맞추고, 이전 달은 월 1.5% 안팎 감가를 거꾸로 적용
  */
 export const MODELS: AssetModel[] = [
@@ -78,18 +80,19 @@ export const MODELS: AssetModel[] = [
         launchPrice: 1303000,
         companyPrices: [565000, 556000, 548000, 539000, 530000, 520000],
         webListings: [
-          { site: "번개장터", title: "갤럭시북3 NT750XFT i5 16GB 256GB 15인치 노트북", price: 381500 },
-          { site: "번개장터", title: "갤럭시북3 NT750XFT 실버 i5 16GB 256GB 15인치 노트북", price: 381500 },
+          { site: "번개장터", title: "갤럭시북3 NT750XFT i5 16GB 256GB 15인치 노트북", price: 489000 },
+          { site: "번개장터", title: "갤럭시북3 NT750XFT 실버 i5 16GB 256GB 15인치 노트북", price: 498000 },
           { site: "번개장터", title: "갤럭시북3 NT750XFT-A51AS i5 16GB 256GB 15인치", price: 523200 },
           { site: "번개장터", title: "삼성 갤럭시북3 NT750XFT-A51AG i5 16GB 256GB 15인치", price: 534100 },
-          { site: "번개장터", title: "(가성비 노트북 중고) 삼성전자 갤럭시북3 NT750XFT-A51A", price: 650000 },
+          { site: "번개장터", title: "(가성비 노트북 중고) 삼성전자 갤럭시북3 NT750XFT-A51A", price: 552000 },
         ],
       },
       {
         id: "a71a", cpu: intel("i7", "i7-1355U", 13, "U"), ramGB: 16, storage: ssd(512), gpu: "내장", os: "Windows 11 Home",
-        launchPrice: 1299000,
+        launchPrice: 1390000,
         companyPrices: [960000, 948000, 935000, 922000, 908000, 895000],
         webListings: [
+          { site: "번개장터", title: "갤럭시북3 NT750XFT-A71A", price: 868000 },
           { site: "번개장터", title: "삼성 노트북 갤럭시북3 NT750XFT-A71A", price: 890000 },
           { site: "번개장터", title: "삼성 갤럭시 노트북 3 NT750XFT-A71A 인텔 최신 i7 FHD", price: 900000 },
         ],

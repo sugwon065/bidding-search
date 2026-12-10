@@ -84,8 +84,10 @@ export interface PriceResult {
   /** 보고서에 남길 조건 요약 */
   notes: string[];
   peers: Peer[];
-  /** 같은 옵션의 최근 사내 거래 이력 (최신순) */
+  /** 같은 옵션의 최근 사내 거래 이력 (최신순, 월별 대표 6건) */
   history: Trade[];
+  /** 같은 옵션의 최근 6개월 사내 거래 전체 (최신순, 자세히 보기용) */
+  historyAll: Trade[];
 }
 
 export interface Trade {
@@ -144,7 +146,7 @@ function spread(prices: number[]) {
 function sourcesOf(m: AssetModel, o: SpecOption) {
   const sources: PriceResult["sources"] = {};
   const cp = o.companyPrices;
-  if (cp?.length) sources.company = { key: "company", value: cp[cp.length - 1], ...spread(cp), note: `최근 6개월 사내 거래 ${cp.length * 3}건` };
+  if (cp?.length) sources.company = { key: "company", value: cp[cp.length - 1], ...spread(cp), note: `최근 6개월 사내 거래 ${ALL_TRADES}건` };
   const wl = o.webListings;
   if (wl?.length) {
     // 중고 매물 판매가 그대로 최저·중앙·최고
@@ -234,6 +236,7 @@ export function calculatePrice(model: AssetModel, option: SpecOption, query: Pri
     notes,
     peers: peersOf(model, option),
     history: tradeHistory(model, option),
+    historyAll: tradeHistoryAll(model, option),
   };
 }
 
@@ -265,6 +268,42 @@ function tradeHistory(m: AssetModel, o: SpecOption): Trade[] {
       };
     })
     .reverse();
+}
+
+/** 자세히 보기용: 월별 대표 거래 6건 + 같은 기간의 다른 거래를 더해 모두 ALL_TRADES건 */
+const ALL_TRADES = 20;
+
+function tradeHistoryAll(m: AssetModel, o: SpecOption): Trade[] {
+  const base = tradeHistory(m, o);
+  const cp = o.companyPrices;
+  if (!cp?.length) return base;
+  let h = 11;
+  for (const c of o.id + m.id + "all") h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const rnd = (n: number) => {
+    h = (h * 1103515245 + 12345) >>> 0;
+    return (h >>> 8) % n;
+  };
+  const used = new Set(base.map((t) => t.date));
+  const extra: Trade[] = [];
+  while (base.length + extra.length < ALL_TRADES) {
+    const i = rnd(cp.length);
+    const month = 7 + i;
+    const day = month === 12 ? 1 + rnd(6) : 1 + rnd(28);
+    const date = `2026.${String(month).padStart(2, "0")}.${String(day).padStart(2, "0")}`;
+    if (used.has(date)) continue;
+    used.add(date);
+    const cond = (["1", "1", "2", "2", "3", "3", "4"] as Condition[])[rnd(7)];
+    const qty = [2, 5, 8, 12, 15, 20, 30, 45, 60][rnd(9)];
+    const jitter = 0.97 + rnd(7) / 100; // ±3% 안쪽 흔들림
+    extra.push({
+      date,
+      title: TRADE_TITLES[rnd(TRADE_TITLES.length)],
+      condition: cond,
+      quantity: qty,
+      unit: round(cp[i] * jitter * CONDITIONS[cond].factor * (qty >= 50 ? 0.92 : qty >= 10 ? 0.96 : 1)),
+    });
+  }
+  return [...base, ...extra].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 function specRows(m: AssetModel, o: SpecOption, q: PriceQuery): SpecRow[] {
