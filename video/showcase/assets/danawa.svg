@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 429 103" width="429" height="103">
+  <!-- 녹화용 대체 이미지: 앱의 /brand/sites/danawa.jpg 가 없을 때 lib.mjs 가 대신 보냄 -->
+  <path d="M250 22 C318 6 372 28 410 92 L392 96 C362 48 318 28 252 34 Z" fill="#7cc242"/>
+  <text x="2" y="92" font-family="Arial Rounded MT Bold, Arial, Helvetica, sans-serif" font-weight="700" font-size="82" letter-spacing="-1" fill="#4a4a4a">danawa</text>
+</svg>

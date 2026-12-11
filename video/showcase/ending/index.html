@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<!-- 7번 씬(마무리) 화면: 서비스소개영상 1:10~ 형식
+     앱 화면 흐려짐 → 두 줄 문구(+핵심어 강조) → 제품 로고 → 리본 → 이트너스 로고
+     body 에 .go 를 붙이는 순간부터 모든 애니메이션이 시작됩니다 (scene07.mjs 가 붙임) -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<style>
+@font-face{font-family:Pretendard;src:url(PretendardVariable.woff2) format('woff2');font-weight:45 920}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:1920px;height:1080px;overflow:hidden}
+body{font-family:Pretendard,sans-serif;letter-spacing:-0.03em;color:#1f1f24;
+  background:
+    radial-gradient(55% 65% at 88% 28%, rgba(206,208,250,.95), rgba(206,208,250,0) 70%),
+    radial-gradient(45% 50% at 6% 96%, rgba(252,241,222,.9), rgba(252,241,222,0) 70%),
+    radial-gradient(55% 55% at 42% 38%, rgba(255,255,255,.85), rgba(255,255,255,0) 70%),
+    radial-gradient(50% 60% at 92% 100%, rgba(200,220,250,.95), rgba(200,220,250,0) 70%),
+    radial-gradient(45% 55% at 0% 0%, rgba(208,216,232,.95), rgba(208,216,232,0) 70%),
+    linear-gradient(160deg,#e2e6f0,#eceef8 50%,#e0e9f8)}
+.layer{position:absolute;inset:0}
+/* 0) 이전 장면 마지막 화면 → 흐려지며 사라짐 */
+#prev{background:url(last.jpg) center/cover;will-change:filter,opacity,transform}
+.go #prev{animation:prevOut 1s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes prevOut{to{opacity:0;filter:blur(26px);transform:scale(1.05)}}
+/* 가운데 은은한 빛 */
+#glow{background:radial-gradient(38% 30% at 50% 50%, rgba(255,226,206,.55), rgba(255,226,206,0) 70%);opacity:0}
+.go #glow{animation:fadeIn 1.6s ease .6s forwards}
+/* 1) 두 줄 문구 */
+#copy{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-bottom:70px}
+.l1{font-size:40px;font-weight:500;color:#6a6f82;opacity:0;filter:blur(12px);transform:translateY(14px)}
+.l2{margin-top:18px;font-size:76px;font-weight:800;line-height:1.15;opacity:0;filter:blur(14px);transform:translateY(16px)}
+.l2 em{font-style:normal;color:#f26f30;position:relative;white-space:nowrap}
+.l2 em::after{content:"";position:absolute;left:-6px;right:-6px;bottom:8px;height:.3em;z-index:-1;border-radius:6px;
+  background:rgba(242,111,48,.2);transform:scaleX(0);transform-origin:left}
+.go .l1{animation:textIn .8s cubic-bezier(.22,1,.36,1) .9s forwards}
+.go .l2{animation:textIn .8s cubic-bezier(.22,1,.36,1) 2.9s forwards}
+.go .l2 em::after{animation:hl .7s cubic-bezier(.22,1,.36,1) 3.5s forwards}
+/* 제품 로고(이트너스 비딩) */
+.lock{margin-top:56px;display:flex;align-items:center;gap:22px;opacity:0;filter:blur(10px);transform:translateY(12px)}
+.lock img{height:58px;display:block}
+.lock i{width:2px;height:34px;background:#c9c6cf;border-radius:2px}
+.lock span{font-size:34px;font-weight:700;color:#3a3a40}
+.go .lock{animation:textIn .8s cubic-bezier(.22,1,.36,1) 4.7s forwards}
+.go #copy{animation:copyOut .7s cubic-bezier(.4,0,.2,1) 6.6s forwards}
+@keyframes copyOut{to{opacity:0;filter:blur(18px);transform:scale(.97)}}
+/* 2) 로고 장면: 배경이 밝아지고 리본이 감싸며 지나감 */
+#light{background:
+  radial-gradient(60% 60% at 50% 48%, #fbfbfd, rgba(251,251,253,.0) 80%),
+  linear-gradient(180deg,#eef0f6,#e6e8f0);opacity:0}
+.go #light{animation:fadeIn 1.2s ease 6.7s forwards}
+#ribbon{opacity:0}
+.go #ribbon{animation:ribbonIn 3.2s cubic-bezier(.4,0,.2,1) 6.5s forwards}
+@keyframes ribbonIn{0%{opacity:0;transform:rotate(-14deg) scale(.86)}15%{opacity:1}55%{opacity:1}100%{opacity:.32;transform:rotate(4deg) scale(1.04)}}
+#ribbon svg{position:absolute;left:0;top:0;transform-origin:960px 500px}
+#ribbon ellipse{fill:none;stroke-dasharray:1 1;stroke-dashoffset:1}
+.go #ribbon ellipse{animation:draw 1.7s cubic-bezier(.45,.05,.25,1) 6.55s forwards}
+.go #ribbon ellipse:nth-child(2){animation-delay:6.63s}
+.go #ribbon ellipse:nth-child(3){animation-delay:6.71s}
+.go #ribbon ellipse:nth-child(4){animation-delay:6.79s}
+.go #ribbon g+g ellipse{animation-duration:1.9s}
+@keyframes draw{to{stroke-dashoffset:0}}
+#logo{display:flex;flex-direction:column;align-items:center;justify-content:center;padding-bottom:40px}
+#logo .en{width:620px;display:block;opacity:0;filter:blur(18px);transform:scale(.88)}
+#logo .ko{width:212px;display:block;margin-top:34px;opacity:0;filter:blur(10px);transform:translateY(10px)}
+#logo .shadow{width:520px;height:34px;margin-top:46px;border-radius:50%;opacity:0;
+  background:radial-gradient(50% 50% at 50% 50%, rgba(80,70,100,.22), rgba(80,70,100,0) 100%);filter:blur(6px)}
+.go #logo .en{animation:logoIn 1.2s cubic-bezier(.22,1,.36,1) 7.4s forwards}
+.go #logo .ko{animation:textIn .9s cubic-bezier(.22,1,.36,1) 7.95s forwards}
+.go #logo .shadow{animation:fadeIn 1.2s ease 7.6s forwards}
+@keyframes logoIn{60%{opacity:1;filter:blur(0)}100%{opacity:1;filter:none;transform:scale(1)}}
+/* 반짝임 */
+.spark{position:absolute;width:46px;height:46px;opacity:0}
+.spark svg{display:block}
+.go .s1{animation:twinkle 1.6s ease-in-out 8.3s forwards}
+.go .s2{animation:twinkle 1.6s ease-in-out 8.7s forwards}
+@keyframes twinkle{0%{opacity:0;transform:scale(.3) rotate(0)}40%{opacity:.95;transform:scale(1) rotate(45deg)}100%{opacity:.55;transform:scale(.8) rotate(90deg)}}
+@keyframes textIn{to{opacity:1;filter:blur(0);transform:none}}
+@keyframes fadeIn{to{opacity:1}}
+@keyframes hl{to{transform:scaleX(1)}}
+</style>
+</head>
+<body>
+  <div class="layer" id="glow"></div>
+  <div class="layer" id="copy">
+    <p class="l1">시세를 찾아 헤매던 시간,</p>
+    <p class="l2"><em>클릭 한 번</em>에 대시보드로</p>
+    <div class="lock"><img src="etners-bidding.png" alt="etners bidding"></div>
+  </div>
+  <div class="layer" id="light"></div>
+  <div class="layer" id="ribbon">
+    <svg width="1920" height="1080" viewBox="0 0 1920 1080">
+      <defs>
+        <linearGradient id="rg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#f26f30" stop-opacity=".0"/>
+          <stop offset=".35" stop-color="#f6946a" stop-opacity=".85"/>
+          <stop offset=".7" stop-color="#b9bdf2" stop-opacity=".9"/>
+          <stop offset="1" stop-color="#9fc4f0" stop-opacity=".2"/>
+        </linearGradient>
+      </defs>
+      <g transform="rotate(-18 960 500)">
+        <ellipse cx="960" cy="500" rx="560" ry="190" pathLength="1" stroke="url(#rg)" stroke-width="3"/>
+        <ellipse cx="960" cy="504" rx="552" ry="182" pathLength="1" stroke="url(#rg)" stroke-width="2"/>
+        <ellipse cx="960" cy="508" rx="544" ry="174" pathLength="1" stroke="url(#rg)" stroke-width="1.5"/>
+        <ellipse cx="960" cy="512" rx="536" ry="166" pathLength="1" stroke="url(#rg)" stroke-width="1"/>
+      </g>
+      <g transform="rotate(16 960 500)">
+        <ellipse cx="960" cy="500" rx="600" ry="150" pathLength="1" stroke="url(#rg)" stroke-width="2.5"/>
+        <ellipse cx="960" cy="505" rx="590" ry="142" pathLength="1" stroke="url(#rg)" stroke-width="1.5"/>
+        <ellipse cx="960" cy="510" rx="580" ry="134" pathLength="1" stroke="url(#rg)" stroke-width="1"/>
+      </g>
+    </svg>
+  </div>
+  <div class="layer" id="logo">
+    <img class="en" src="etners-logo.png" alt="etners">
+    <img class="ko" src="etners-logo-ko.png" alt="이트너스">
+    <div class="shadow"></div>
+  </div>
+  <div class="spark s1" style="left:1500px;top:760px"><svg viewBox="0 0 46 46" width="46" height="46"><path d="M23 0C24.5 15 31 21.5 46 23C31 24.5 24.5 31 23 46C21.5 31 15 24.5 0 23C15 21.5 21.5 15 23 0Z" fill="#fff"/></svg></div>
+  <div class="spark s2" style="left:395px;top:300px;transform:scale(.6)"><svg viewBox="0 0 46 46" width="30" height="30"><path d="M23 0C24.5 15 31 21.5 46 23C31 24.5 24.5 31 23 46C21.5 31 15 24.5 0 23C15 21.5 21.5 15 23 0Z" fill="#fff"/></svg></div>
+  <div class="layer" id="prev"></div>
+</body>
+</html>

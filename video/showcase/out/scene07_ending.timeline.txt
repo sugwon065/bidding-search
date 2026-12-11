@@ -1,0 +1,9 @@
+  0.06s  sfx:whoosh
+  0.91s  sfx:text
+  2.91s  sfx:text
+  3.51s  sfx:highlight
+  4.71s  sfx:pop
+  6.51s  sfx:swish
+  7.41s  sfx:logo
+  8.30s  sfx:sparkle
+ 11.01s  끝

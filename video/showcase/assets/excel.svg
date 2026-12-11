@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <!-- 녹화용 대체 이미지: 앱의 /brand/sites/excel.jpg 가 없을 때 lib.mjs 가 대신 보냄 (스프레드시트 아이콘) -->
+  <rect x="18" y="6" width="42" height="52" rx="5" fill="#21a366"/>
+  <rect x="18" y="6" width="42" height="13" rx="5" fill="#33c481"/>
+  <rect x="18" y="32" width="42" height="13" fill="#185c37" opacity=".55"/>
+  <path d="M39 6v52M18 19h42M18 32h42M18 45h42" stroke="#fff" stroke-opacity=".35" stroke-width="1.5"/>
+  <rect x="4" y="16" width="30" height="32" rx="4" fill="#107c41"/>
+  <path d="M11 23l6.2 9L11 41h4.6l3.9-6.1 3.9 6.1H28l-6.2-9 6.2-9h-4.6l-3.9 6.1-3.9-6.1z" fill="#fff"/>
+</svg>

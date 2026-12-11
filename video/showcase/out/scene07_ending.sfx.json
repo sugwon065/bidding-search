@@ -1,0 +1,45 @@
+{
+ "total": 11.013,
+ "events": [
+  {
+   "t": 0.06,
+   "k": "mark",
+   "info": "sfx:whoosh"
+  },
+  {
+   "t": 0.906,
+   "k": "mark",
+   "info": "sfx:text"
+  },
+  {
+   "t": 2.906,
+   "k": "mark",
+   "info": "sfx:text"
+  },
+  {
+   "t": 3.506,
+   "k": "mark",
+   "info": "sfx:highlight"
+  },
+  {
+   "t": 4.706,
+   "k": "mark",
+   "info": "sfx:pop"
+  },
+  {
+   "t": 6.506,
+   "k": "mark",
+   "info": "sfx:swish"
+  },
+  {
+   "t": 7.406,
+   "k": "mark",
+   "info": "sfx:logo"
+  },
+  {
+   "t": 8.304,
+   "k": "mark",
+   "info": "sfx:sparkle"
+  }
+ ]
+}
