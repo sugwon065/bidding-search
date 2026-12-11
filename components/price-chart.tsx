@@ -1,6 +1,6 @@
 "use client";
 
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { won } from "@/lib/utils";
 
 export function PriceChart({ data, color = "#f26f30", height = 200 }: { data: { month: string; price: number }[]; color?: string; height?: number | `${number}%` }) {
@@ -42,7 +42,7 @@ export interface PriceBar {
 
 const manwon = (v: number) => `${Math.round(v / 10_000).toLocaleString()}만원`;
 
-export function PriceBarChart({ data, height = 200 }: { data: PriceBar[]; height?: number | `${number}%` }) {
+export function PriceBarChart({ data, height = 200, target }: { data: PriceBar[]; height?: number | `${number}%`; target?: number }) {
   return (
     <ResponsiveContainer width="100%" height={height}>
       <BarChart data={data} margin={{ top: 22, right: 8, left: 8, bottom: 0 }} barCategoryGap="28%">
@@ -54,7 +54,9 @@ export function PriceBarChart({ data, height = 200 }: { data: PriceBar[]; height
           formatter={(v) => [won(Number(v)), "가격"]}
           contentStyle={{ borderRadius: 12, border: "1px solid #ece6e1", boxShadow: "0 8px 24px rgb(0 0 0 / .08)" }}
         />
-        <Bar dataKey="price" radius={[8, 8, 0, 0]} maxBarSize={56}>
+        {/* 예상 매입단가 기준선: 다른 가격과 바로 비교되게 */}
+        {target ? <ReferenceLine y={target} stroke="#f26f30" strokeDasharray="5 4" strokeOpacity={0.7} ifOverflow="extendDomain" /> : null}
+        <Bar dataKey="price" radius={[10, 10, 4, 4]} maxBarSize={56}>
           {data.map((d) => (
             <Cell key={d.label} fill={d.color} />
           ))}

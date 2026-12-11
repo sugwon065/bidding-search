@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, ChevronRight, ExternalLink, FileText, History, PencilLine, Search } from "lucide-react";
+import { ArrowLeft, Building2, CalendarDays, ChevronRight, CircuitBoard, Cpu, ExternalLink, FileText, Globe, HardDrive, History, MemoryStick, Monitor, PencilLine, Search, ShieldCheck, Tag, TrendingDown, TrendingUp } from "lucide-react";
 import Image from "next/image";
 import { DetailModal, SummaryTiles } from "@/components/detail-modal";
 import { Button } from "@/components/ui";
@@ -98,14 +98,15 @@ function Dashboard({ result, paramsKey }: { result: PriceResult; paramsKey: stri
     <div className="flex h-full flex-col">
       {/* ---------- 상단 줄: 경로 + 버튼 (모델 정보는 예상 매입 단가 카드 안으로) ---------- */}
       <section className="flex items-center justify-between gap-6">
-        <div className="flex items-center gap-2 text-sm text-sub">
-          <Link href="/search" className="inline-flex items-center gap-1 font-semibold hover:text-brand">
-            <ArrowLeft className="h-4 w-4" /> 시세 검색
+        <div className="flex min-w-0 items-center gap-3">
+          <Link href="/search" title="시세 검색으로" className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-white text-sub shadow-sm transition hover:text-brand">
+            <ArrowLeft className="h-4 w-4" />
           </Link>
-          <span>/</span>
-          <span>
-            {model.category} · {model.year}년 출시
-          </span>
+          <div className="min-w-0">
+            <h1 className="truncate text-[22px] font-extrabold leading-tight tracking-tight">
+              {model.brand} {model.name} <span className="text-brand">{model.modelCode}</span>
+            </h1>
+          </div>
         </div>
         <div className="flex shrink-0 gap-2">
           <Link href={`/search?${paramsKey}`}>
@@ -125,30 +126,34 @@ function Dashboard({ result, paramsKey }: { result: PriceResult; paramsKey: stri
       </section>
 
       {/* ---------- 본문 그리드: 좌 4 : 우 6, 상 5 : 하 5 ---------- */}
-      <div className="mt-5 grid min-h-0 flex-1 grid-cols-[minmax(0,4fr)_minmax(0,6fr)] grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
+      <div className="mt-4 grid min-h-0 flex-1 grid-cols-[minmax(0,4fr)_minmax(0,6fr)] grid-rows-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
         {/* 좌상단: 예상 매입 단가 + 사양 시트 */}
         <div className="grid min-h-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4">
           <div className="bg-brand-gradient relative flex min-h-0 flex-col overflow-hidden rounded-3xl p-5 text-white shadow-float">
             <span className="absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/10" />
-            <p className="text-sm font-semibold text-[#ffe7d9]">예상 매입 단가</p>
-            <p className="mt-2 text-[34px] font-extrabold leading-none tracking-tight">{won(result.unit)}</p>
+            <span className="absolute -bottom-12 -left-8 h-28 w-28 rounded-full bg-white/[0.06]" />
+            <div className="relative flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-[#ffe7d9]">예상 매입 단가</p>
+            </div>
+            <p className="relative mt-2 text-[34px] font-extrabold leading-none tracking-tight">{won(result.unit)}</p>
 
-            {/* 무엇의 시세인가: 남은 높이를 고르게 나눠 채움 */}
-            <dl className="mt-5 flex min-h-0 flex-1 flex-col divide-y divide-white/20 border-t border-white/25">
-              {(
-                [
-                  ["모델명", `${model.brand} ${model.name}`],
-                  ["모델코드", model.modelCode],
-                  ["등급", conditionLabel(query.condition)],
-                ] as const
-              ).map(([k, v]) => (
-                <div key={k} className="flex min-h-0 flex-1 flex-col justify-center">
-                  <dt className="text-[11px] font-semibold text-[#ffd2b8]">{k}</dt>
-                  <dd className="mt-0.5 truncate text-[15px] font-extrabold" title={v}>
-                    {v}
-                  </dd>
-                </div>
-              ))}
+            {/* 단가의 범위 · 총액 · 추세: 남은 높이를 고르게 나눠 채움 */}
+            <dl className="relative mt-5 flex min-h-0 flex-1 flex-col divide-y divide-white/20 border-t border-white/25">
+              <HeroRow label="매입 범위" value={`${won(result.low)} ~ ${won(result.high)}`} />
+              <HeroRow
+                label="시세 추세"
+                value={
+                  result.change === undefined ? (
+                    "변동 정보 없음"
+                  ) : (
+                    <span className="inline-flex items-center gap-1">
+                      {result.change < 0 ? <TrendingDown className="h-4 w-4" /> : <TrendingUp className="h-4 w-4" />}
+                      전월 대비 {result.change > 0 ? "+" : ""}
+                      {result.change.toFixed(1)}%
+                    </span>
+                  )
+                }
+              />
             </dl>
           </div>
           <Card className="flex flex-col">
@@ -159,7 +164,10 @@ function Dashboard({ result, paramsKey }: { result: PriceResult; paramsKey: stri
                 const full = r.changed ? `${r.base} → ${r.actual}` : r.base;
                 return (
                   <div key={r.label} className="flex min-h-0 flex-1 items-center gap-2 whitespace-nowrap" title={`${r.label}: ${full}`}>
-                    <dt className="w-[68px] shrink-0 text-[12px] text-mute">{r.label}</dt>
+                    <dt className="flex w-[84px] shrink-0 items-center gap-1.5 text-[12px] text-mute">
+                      <SpecIcon label={r.label} />
+                      {r.label}
+                    </dt>
                     <dd className="min-w-0 flex-1 truncate font-semibold">
                       {r.changed ? (
                         // 바뀐 값만 표시 (원래 값은 마우스를 올리면 보임)
@@ -180,13 +188,6 @@ function Dashboard({ result, paramsKey }: { result: PriceResult; paramsKey: stri
         <Card className="flex flex-col">
           <Title
             title="가격 비교"
-            right={
-              priceBars[0].price > 0 ? (
-                <span className="rounded-full bg-brand-soft px-2.5 py-1 text-xs font-bold text-brand">
-                  예상 매입단가 = 출시가의 {Math.round((result.unit / priceBars[0].price) * 100)}%
-                </span>
-              ) : null
-            }
           />
           <div className="min-h-0 flex-1">
             <PriceBarChart data={priceBars} height="100%" />
@@ -279,7 +280,9 @@ function SourceCard({ result, k, onDetail }: { result: PriceResult; k: SourceKey
       {/* 제목 한 줄: 출처 이름 (두 카드 같은 형식) */}
       <div className="flex shrink-0 items-center justify-between">
         <h3 className="flex items-center gap-2 text-[15px] font-extrabold">
-          <span className="h-2.5 w-2.5 rounded-full" style={{ background: color }} />
+          <span className="grid h-7 w-7 place-items-center rounded-lg text-white" style={{ background: color }}>
+            {k === "company" ? <Building2 className="h-4 w-4" /> : <Globe className="h-4 w-4" />}
+          </span>
           {SOURCE_META[k].label}
         </h3>
         {onDetail && <DetailButton onClick={onDetail} />}
@@ -387,26 +390,66 @@ function TradeTable({ result }: { result: PriceResult }) {
             </tr>
           </thead>
           <tbody>
-            {result.history.map((t) => (
-              <tr key={t.date} className="border-b border-line/70">
-                <td className="py-0 text-mute">{t.date}</td>
-                <td className="py-0 font-semibold">{t.title}</td>
-                <td className="py-0">{conditionLabel(t.condition)}</td>
-                <td className="py-0 text-right">{t.quantity}대</td>
-                <td className="py-0 text-right font-bold">{won(t.unit)}</td>
-              </tr>
-            ))}
+            {result.history.map((t) => {
+              const same = t.condition === result.query.condition;
+              return (
+                <tr key={t.date} className={cn("border-b border-line/70", same && "bg-brand-soft/50")}>
+                  <td className="py-0 pl-1 text-mute">{t.date}</td>
+                  <td className="py-0 font-semibold">{t.title}</td>
+                  <td className="py-0">
+                    <span className={cn("rounded-md px-1.5 py-0.5 text-[11px] font-bold", GRADE_TONE[t.condition] ?? "bg-field text-sub")}>{conditionLabel(t.condition)}</span>
+                  </td>
+                  <td className="py-0 text-right">{t.quantity}대</td>
+                  <td className="py-0 pr-1 text-right font-bold">{won(t.unit)}</td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
       <div className="mt-2 flex shrink-0 items-center justify-between rounded-xl bg-field px-3.5 py-2 text-xs">
-        <span className="text-mute">최근 {result.history.length}건 평균 매입 단가</span>
+        <span className="text-mute">
+          최근 {result.history.length}건 평균 매입 단가 <span className="ml-1 rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand">같은 등급 강조</span>
+        </span>
         <span className="font-extrabold">{won(Math.round(avg / 1000) * 1000)}</span>
       </div>
     </div>
   );
 }
 
+
+/* ---------- 예상 매입 단가 카드 한 줄 ---------- */
+function HeroRow({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="flex min-h-0 flex-1 flex-col justify-center">
+      <dt className="text-[11px] font-semibold text-[#ffd2b8]">{label}</dt>
+      <dd className="mt-0.5 truncate text-[15px] font-extrabold">{value}</dd>
+    </div>
+  );
+}
+
+/* ---------- 사양 시트 항목 아이콘 ---------- */
+const SPEC_ICONS: Record<string, typeof Cpu> = {
+  모델코드: Tag,
+  출시연도: CalendarDays,
+  CPU: Cpu,
+  RAM: MemoryStick,
+  저장장치: HardDrive,
+  GPU: CircuitBoard,
+  화면: Monitor,
+  "OS 라이선스": ShieldCheck,
+};
+function SpecIcon({ label }: { label: string }) {
+  const Icon = SPEC_ICONS[label] ?? Tag;
+  return <Icon className="h-3.5 w-3.5 shrink-0 text-[#c4bdb8]" />;
+}
+
+/* ---------- 등급 배지 색 ---------- */
+const GRADE_TONE: Record<string, string> = {
+  "1": "bg-[#e8f8f0] text-[#18a869]",
+  "2": "bg-[#eef3ff] text-[#3d6bd8]",
+  "3": "bg-[#fff4e0] text-[#c77700]",
+};
 
 /* ---------- 가격 비교 막대 (시연용: 없는 값은 기준가로 적당히 채움) ---------- */
 function toPriceBars(r: PriceResult): PriceBar[] {
@@ -457,11 +500,16 @@ function TradeDetail({ result, onClose }: { result: PriceResult; onClose: () => 
           </thead>
           <tbody>
             {history.map((t, i) => (
-              <tr key={t.date} className="h-10 border-b border-line/70 last:border-0 hover:bg-[#fffaf6]">
+              <tr
+                key={t.date}
+                className={cn("h-10 border-b border-line/70 last:border-0", t.condition === result.query.condition ? "bg-brand-soft/50 hover:bg-brand-soft" : "hover:bg-[#fffaf6]")}
+              >
                 <td className="px-3 text-mute">{i + 1}</td>
                 <td className="px-3 text-mute">{t.date}</td>
                 <td className="px-3 font-semibold">{t.title}</td>
-                <td>{conditionLabel(t.condition)}</td>
+                <td className="px-3">
+                  <span className={cn("rounded-md px-1.5 py-0.5 text-[11px] font-bold", GRADE_TONE[t.condition] ?? "bg-field text-sub")}>{conditionLabel(t.condition)}</span>
+                </td>
                 <td className="px-3 text-right">{t.quantity.toLocaleString()}대</td>
                 <td className="px-3 text-right font-bold">{won(t.unit)}</td>
                 <td className="px-3 text-right font-bold">{won(t.unit * t.quantity)}</td>
@@ -472,8 +520,11 @@ function TradeDetail({ result, onClose }: { result: PriceResult; onClose: () => 
             <tr>
               <td colSpan={4} className="px-3 py-3 font-bold">합계</td>
               <td className="px-3 py-3 text-right font-bold">{qty.toLocaleString()}대</td>
-              <td className="px-3 py-3 text-right text-mute">평균 {won(avg)}</td>
-              <td className="px-3 py-3 text-right text-[15px] font-extrabold text-brand">{won(amount)}</td>
+              <td className="px-3 py-3 text-right text-[15px] font-extrabold text-brand">
+                <span className="mr-1 text-[11px] font-bold">평균</span>
+                {won(avg)}
+              </td>
+              <td className="px-3 py-3 text-right font-bold">{won(amount)}</td>
             </tr>
           </tfoot>
         </table>
@@ -481,6 +532,7 @@ function TradeDetail({ result, onClose }: { result: PriceResult; onClose: () => 
 
         <p className="mt-4 shrink-0 rounded-xl bg-field px-4 py-2.5 text-xs text-mute">
           같은 모델 · 같은 사양 옵션의 최근 사내 매입 거래입니다. 회사 시세(시세표)는 이 거래들을 기준으로 정해요.
+          <span className="ml-1.5 rounded bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand">같은 등급 강조</span>
         </p>
     </DetailModal>
   );
